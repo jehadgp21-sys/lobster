@@ -307,14 +307,7 @@ class AccessionResolver:
             return self.detect_database(identifier) is not None
 
     def get_url(self, identifier: str) -> Optional[str]:
-        """
-        Generate database URL for an accession.
-
-        Args:
-            identifier: Accession value
-
-        Returns:
-            Database URL or None if invalid
+        """Return the database URL for an accession value, or None if invalid.
 
         Example:
             >>> resolver.get_url("GSE12345")
