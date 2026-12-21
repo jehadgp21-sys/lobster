@@ -1458,7 +1458,8 @@ Recorded when this notebook was exported, for your own checks.
                     if candidate.is_file() and _inside(candidate, workspace):
                         found = candidate
                         break
-                except (OSError, ValueError):
+                except (OSError, ValueError) as exc:
+                    logger.debug("Could not inspect file candidate %s: %s", candidate, exc)
                     continue
             files[f"{modality_name}.h5ad"] = found
         return files
