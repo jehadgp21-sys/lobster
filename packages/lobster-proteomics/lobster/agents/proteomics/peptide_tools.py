@@ -572,8 +572,10 @@ def create_peptide_tools(
                             f"{vals.mean():.3f} | {vals.std():.3f} | "
                             f"{vals.min():.3f} | {vals.max():.3f} |"
                         )
-                except (ValueError, TypeError):
-                    pass
+                except (ValueError, TypeError) as exc:
+                    logger.debug(
+                        "Could not summarize peptide property %s: %s", col, exc
+                    )
             lines.append("")
 
         # Activity columns
