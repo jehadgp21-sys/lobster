@@ -56,6 +56,37 @@ from lobster.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
+def _prepare_biomarker_data(X, adata_copy, target_column, np, LabelEncoder):
+    import pandas as pd
+
+    if hasattr(X, "toarray"):
+        X = X.toarray()
+    X = np.asarray(X, dtype=np.float64)
+
+    y_raw = adata_copy.obs[target_column]
+    if isinstance(y_raw.dtype, pd.CategoricalDtype):
+        y_raw = y_raw.astype(str)
+    y_raw = y_raw.values
+    if not np.issubdtype(y_raw.dtype, np.number):
+        le = LabelEncoder()
+        y = le.fit_transform(y_raw)
+    else:
+        y = np.asarray(y_raw, dtype=np.float64)
+
+    all_nan_cols = None
+    keep_cols = None
+    nan_mask = np.isnan(X)
+    if nan_mask.any():
+        col_medians = np.nanmedian(X, axis=0)
+        inds = np.where(nan_mask)
+        X[inds] = np.take(col_medians, inds[1])
+        all_nan_cols = np.isnan(col_medians)
+        if all_nan_cols.any():
+            keep_cols = ~all_nan_cols
+            X = X[:, keep_cols]
+    return X, y, all_nan_cols, keep_cols
+
+
 class BiomarkerDiscoveryError(Exception):
     """Base exception for biomarker discovery agent operations."""
 
@@ -660,34 +691,11 @@ def biomarker_discovery_expert(
 
             # Extract X matrix (handle sparse)
             X = adata_copy.X
-            if hasattr(X, "toarray"):
-                X = X.toarray()
-            X = np.asarray(X, dtype=np.float64)
-
-            # Encode target labels — handle pandas Categorical dtype
-            import pandas as pd
-
-            y_raw = adata_copy.obs[target_column]
-            if isinstance(y_raw.dtype, pd.CategoricalDtype):
-                y_raw = y_raw.astype(str)
-            y_raw = y_raw.values
-            if not np.issubdtype(y_raw.dtype, np.number):
-                le = LabelEncoder()
-                y = le.fit_transform(y_raw)
-            else:
-                y = np.asarray(y_raw, dtype=np.float64)
-
-            # Handle NaN in X (median imputation)
-            nan_mask = np.isnan(X)
-            if nan_mask.any():
-                col_medians = np.nanmedian(X, axis=0)
-                inds = np.where(nan_mask)
-                X[inds] = np.take(col_medians, inds[1])
-                # Drop all-NaN columns (proteins undetected across all samples)
-                all_nan_cols = np.isnan(col_medians)
+            X, y, all_nan_cols, keep_cols = _prepare_biomarker_data(
+                X, adata_copy, target_column, np, LabelEncoder
+            )
+            if all_nan_cols is not None:
                 if all_nan_cols.any():
-                    keep_cols = ~all_nan_cols
-                    X = X[:, keep_cols]
                     protein_names_arr = np.array(adata_copy.var_names.tolist())
                     dropped = protein_names_arr[all_nan_cols].tolist()
                     logger.warning(
@@ -1062,34 +1070,11 @@ stability_selected = stability_freq > 0.6""",
             # Extract X (panel proteins only)
             protein_mask = adata_copy.var_names.isin(valid_proteins)
             X = adata_copy[:, protein_mask].X
-            if hasattr(X, "toarray"):
-                X = X.toarray()
-            X = np.asarray(X, dtype=np.float64)
-
-            # Encode target — handle pandas Categorical dtype
-            import pandas as pd
-
-            y_raw = adata_copy.obs[target_column]
-            if isinstance(y_raw.dtype, pd.CategoricalDtype):
-                y_raw = y_raw.astype(str)
-            y_raw = y_raw.values
-            if not np.issubdtype(y_raw.dtype, np.number):
-                le = LabelEncoder()
-                y = le.fit_transform(y_raw)
-            else:
-                y = np.asarray(y_raw, dtype=np.float64)
-
-            # Handle NaN
-            nan_mask = np.isnan(X)
-            if nan_mask.any():
-                col_medians = np.nanmedian(X, axis=0)
-                inds = np.where(nan_mask)
-                X[inds] = np.take(col_medians, inds[1])
-                # Drop all-NaN columns
-                all_nan_cols = np.isnan(col_medians)
+            X, y, all_nan_cols, keep_cols = _prepare_biomarker_data(
+                X, adata_copy, target_column, np, LabelEncoder
+            )
+            if all_nan_cols is not None:
                 if all_nan_cols.any():
-                    keep_cols = ~all_nan_cols
-                    X = X[:, keep_cols]
                     valid_proteins = [
                         p for p, keep in zip(valid_proteins, keep_cols) if keep
                     ]
