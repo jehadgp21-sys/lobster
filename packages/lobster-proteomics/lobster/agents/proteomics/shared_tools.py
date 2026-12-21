@@ -422,7 +422,12 @@ adata = ad.AnnData(df.select_dtypes(include='number').values.astype('float32'),
                                     n_bridge = int(
                                         adata.obs[obs_col].astype(bool).sum()
                                     )
-                                except (ValueError, TypeError):
+                                except (ValueError, TypeError) as exc:
+                                    logger.debug(
+                                        "Could not count bridge samples in column %s: %s",
+                                        obs_col,
+                                        exc,
+                                    )
                                     n_bridge = 0
                                 break
                         if bridge_col_found and n_bridge > 0:
