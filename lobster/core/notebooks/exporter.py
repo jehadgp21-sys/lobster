@@ -1635,7 +1635,8 @@ Recorded when this notebook was exported, for your own checks.
                 literal = repr(value)
                 try:
                     ok = ast.literal_eval(literal) == value
-                except (ValueError, SyntaxError, TypeError):
+                except (ValueError, SyntaxError, TypeError) as exc:
+                    logger.debug("Could not validate parameter %s as a literal: %s", param_name, exc)
                     ok = False
                 if ok:
                     offered.setdefault(param_name, literal)
