@@ -45,9 +45,10 @@ try:
     import scrublet as scr
 
     SCRUBLET_AVAILABLE = True
-except ImportError:
+except ImportError as exc:
     SCRUBLET_AVAILABLE = False
     scr = None
+    logger.debug("Scrublet import failed: %s", exc)
 
 try:
     import harmonypy
