@@ -3889,7 +3889,8 @@ def de_analysis_expert(
             cannot be resolved (the caller refuses with the fixed message)."""
             try:
                 return Path(str(path.resolve()).replace(".xlsx", ".csv"))
-            except (OSError, RuntimeError, ValueError):
+            except (OSError, RuntimeError, ValueError) as exc:
+                logger.debug("Could not resolve CSV fallback path: %s", exc)
                 return None
 
         if refusal := _unknown_format_text(output_format):
