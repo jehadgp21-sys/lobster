@@ -155,7 +155,8 @@ def annotation_expert(
             from lobster.vector.service import VectorSearchService
 
             vector_search_cls = VectorSearchService
-        except ImportError:
+        except ImportError as exc:
+            logger.debug("Vector search fallback import failed: %s", exc)
             vector_search_cls = None
     has_vector_search = vector_search_cls is not None
 
