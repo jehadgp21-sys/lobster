@@ -106,14 +106,7 @@ class AccessionResolver:
         return None
 
     def detect_field(self, identifier: str) -> Optional[str]:
-        """
-        Detect the field name for an identifier.
-
-        Args:
-            identifier: Accession string
-
-        Returns:
-            Field name (e.g., 'geo_accession', 'pride_accession') or None
+        """Return the field name for an accession string, or None if unmatched.
 
         Example:
             >>> resolver.detect_field("GSE12345")
